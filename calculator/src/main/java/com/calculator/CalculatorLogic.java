@@ -18,7 +18,7 @@ public class CalculatorLogic {
         if (num2 == 0){
             throw new ArithmeticException("cannot divide by zero");
         }
-        return num1/num2;
+        return num1/num2;   
     }
     
 }
