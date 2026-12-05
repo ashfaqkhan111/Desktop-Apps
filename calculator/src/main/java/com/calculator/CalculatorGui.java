@@ -5,6 +5,7 @@ import javax.swing.JPanel;
 import javax.swing.JTextField;
 import javax.swing.JButton;
 import javax.swing.SwingConstants;
+import javax.swing.border.Border;
 import javax.swing.BorderFactory;
 
 import java.awt.BorderLayout;
@@ -14,6 +15,14 @@ import java.awt.GridLayout;
 import java.awt.event.ActionListener;
 
 public class CalculatorGui extends JFrame{
+
+    CalculatorLogic calculatorLogic = new CalculatorLogic();
+
+    private double firstNumber;
+
+    private String operator;
+
+    private boolean startNewNumber = true;
 
     public CalculatorGui(){
         //the dispaly box
@@ -27,13 +36,21 @@ public class CalculatorGui extends JFrame{
     //set layout
     setLayout(new BorderLayout());
 
+    //background color
+    getContentPane().setBackground(CalculatorStyle.BACKGROUND);
+
     JTextField display = new JTextField("0");
+
+    //style display
+    display.setBackground(CalculatorStyle.DISPLAY);
+    display.setForeground(CalculatorStyle.TEXT);
+    display.setCaretColor(CalculatorStyle.TEXT);
+    display.setFont(CalculatorStyle.DISPLAY_FONT);
+    display.setBorder(BorderFactory.createEmptyBorder(10, 15, 10, 15));
 
     display.setEditable(false);
     
     display.setHorizontalAlignment(SwingConstants.RIGHT);
-
-    display.setFont(new Font("Arail", Font.BOLD, 35));
 
     display.setPreferredSize(new Dimension(400, 80));
 
@@ -48,6 +65,7 @@ public class CalculatorGui extends JFrame{
     //button panel
 
     JPanel buttonPanel = new JPanel();
+    buttonPanel.setBackground(CalculatorStyle.BACKGROUND);
 
     buttonPanel.setLayout(new GridLayout(5,4,8,8));
 
@@ -58,7 +76,7 @@ public class CalculatorGui extends JFrame{
             "C", "DEL", "/", "*",
             "7", "8", "9", "-",
             "4", "5", "6", "+",
-            "1", "2", "3", "+/_",
+            "1", "2", "3", "+/-",
             "0", ".", "="
     };
 
@@ -67,9 +85,13 @@ public class CalculatorGui extends JFrame{
     for (String label : buttonsLables){
         JButton button = new JButton(label);
 
-        button.setFont(new Font("Arial", Font.BOLD, 20));
-
+        button.setFont(CalculatorStyle.BUTTON_FONT);
         button.setFocusPainted(false);
+        button.setBorderPainted(false);
+        button.setOpaque(true);
+
+        button.setBackground(CalculatorStyle.NUMBER_BUTTON);
+        button.setBackground(CalculatorStyle.TEXT);
 
         button.addActionListener(e -> {
 
@@ -80,15 +102,16 @@ public class CalculatorGui extends JFrame{
             }
             else if (label.matches("[0-9]")){
                 
-                if(currentText.equals("0")){
+                if(startNewNumber || currentText.equals("0")){
                     display.setText(label);
+                    startNewNumber = false;
                     
                 }else{
                     display.setText(currentText+label);
                 }
             }
             //handle decimal points
-            else if(label.matches(".")){
+            else if(label.equals(".")){
                 if (!currentText.contains(".")){
                     display.setText(currentText+".");
                 }
@@ -117,6 +140,60 @@ public class CalculatorGui extends JFrame{
                     }
                 }
             }
+            //handle arithmetic oprators
+            else if(label.equals("+") || label.equals("-") ||
+                    label.equals("*") || label.equals("/")){
+
+                        button.setBackground(CalculatorStyle.OPERATOR_BUTTON);
+                        
+                        firstNumber = Double.parseDouble(currentText);
+
+                        operator = label;
+
+                        startNewNumber = true;
+                    }
+                    //handle equals
+                    else if (label.equals("=")){
+                        if(operator != null){
+
+                            button.setBackground(CalculatorStyle.EQUAL_BUTTON);
+                            double secondNumber = Double.parseDouble(currentText);
+                            double result = 0;
+
+                            try{
+                                switch(operator){
+                                    case "+":
+                                    result = calculatorLogic.add(firstNumber, secondNumber);
+                                    break;
+
+                                    case "-": 
+                                    result = calculatorLogic.subtract(firstNumber, secondNumber);
+                                    break;
+
+                                    case "*": 
+                                    result = calculatorLogic.multiply(firstNumber, secondNumber);
+                                    break;
+
+                                    case "/":
+                                        result = calculatorLogic.divide(firstNumber, secondNumber);
+                                        break;
+                                }
+
+                                display.setText((String.valueOf(result)));
+
+                                firstNumber = result;
+                                operator = null;
+                                startNewNumber = true;
+                            }catch (ArithmeticException ex){
+                                display.setText("Error");
+
+                                firstNumber = 0;
+                                operator = null;
+                                startNewNumber = true;
+                            }
+                        }
+                    }
+
         });
 
         buttonPanel.add(button);
